@@ -1,0 +1,10 @@
+"UnlitGeneric"
+{
+	"$translucent" 1
+	"$additive" 1
+	"$basetexture" "hud/DialogFrmCrnrs"
+	"$vertexcolor" 1
+	"$ignorez"  1
+	"$basetexturetransform"	"center 0 0 scale 2 2 rotate 0 translate 0 0"
+	
+}
