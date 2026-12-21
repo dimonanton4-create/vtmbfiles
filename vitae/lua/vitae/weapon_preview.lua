@@ -41,7 +41,21 @@ local function initTarget()
     return material and not material:IsError()
 end
 
--- Choose the long axis and fit all eight projected corners into the middle band.
+-- Requested zoom relative to the original camera. 1 restores the original view.
+local previewScale=1.20
+local slope=math.tan(math.rad(10))
+local function fitDistance(half,aim)
+    local f,r,u=aim:Forward(),aim:Right(),aim:Up()
+    local dist=2
+    -- Keep the original 94% width and 46% height between the ammo rows.
+    for i=-1,1,2 do for j=-1,1,2 do for k=-1,1,2 do
+        local v=Vector(i*half.x,j*half.y,k*half.z)
+        local extent=math.max(math.abs(r:Dot(v))/.94,math.abs(u:Dot(v))/.46)
+        dist=math.max(dist,extent/slope-f:Dot(v),1.5-f:Dot(v))
+    end end end
+    return dist
+end
+
 local function camera(ent)
     local lo,hi=ent:GetModelRenderBounds()
     local half=(hi-lo)*.5
@@ -54,15 +68,18 @@ local function camera(ent)
         roll=-98
     end
     local aim=Angle(6,yaw,roll)
-    local f,r,u=aim:Forward(),aim:Right(),aim:Up()
-    local dist=2
-    local slope=math.tan(math.rad(10))
-    for i=-1,1,2 do for j=-1,1,2 do for k=-1,1,2 do
-        local v=Vector(i*half.x,j*half.y,k*half.z)
-        local extent=math.max(math.abs(r:Dot(v))/.94,math.abs(u:Dot(v))/.46)
-        dist=math.max(dist,extent/slope-f:Dot(v),1.5-f:Dot(v))
-    end end end
-    return (lo+hi)*.5-f*dist,aim,dist+size+16
+    local dist=fitDistance(half,aim)
+    -- A flatter side view frees vertical space without stretching the model.
+    local t=math.min(1,math.max(0,(previewScale-1)/.20))
+    if t>0 then
+        local flatter=Angle(6-5*t,yaw+4*t,roll+7*t)
+        local safe=fitDistance(half,flatter)
+        if safe<dist then
+            aim=flatter
+            dist=math.max(safe,dist/previewScale)
+        end
+    end
+    return (lo+hi)*.5-aim:Forward()*dist,aim,dist+size+16
 end
 
 local function bake(path,skin,finish)
